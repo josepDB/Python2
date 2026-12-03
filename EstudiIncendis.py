@@ -80,10 +80,10 @@ prov_crem = df_punts.drop(columns=["any", "latitud","longitud",'causa']).groupby
 any_cremat = df_punts.drop(columns=["provincia", 'causa', "latitud","longitud"]).groupby(['any']).sum().reset_index().max()
 causa_mes_comu = df_punts.drop(columns=["provincia", 'any', "latitud","longitud"]).groupby(['causa']).sum().reset_index().max()
 m1, m2, m3, m4 = st.columns(4)
-m1.metric("Prov amb mes incendis", f"{prov_crem.provincia}/{prov_crem.superficie_afectada:.1f}He")
-m2.metric("Any amb mes incendis", f"{any_cremat['any']}/{any_cremat.superficie_afectada:.1f}He")
-m3.metric("Causa amb mes incendis", f"{causa_mes_comu.causa}/{causa_mes_comu.superficie_afectada:.1f}He")
-m4.metric("Total Superf. Cremada", f"{total_he:.1f} He")
+m1.metric("Prov amb mes incendis", f"{prov_crem.provincia}/{prov_crem.superficie_afectada/1000:.1f}MHe")
+m2.metric("Any amb mes incendis", f"{any_cremat['any']}/{any_cremat.superficie_afectada/1000:.1f}MHe")
+m3.metric("Causa amb mes incendis", f"{causa_mes_comu.causa}"#/{causa_mes_comu.superficie_afectada/1000:.1f}MHe")
+m4.metric("Total Superf. Cremada", f"{total_he/1000:.1f}MHe")
 
 # Creem 3 pestanyes ficticies
 pestanya_activa = st.segmented_control(
