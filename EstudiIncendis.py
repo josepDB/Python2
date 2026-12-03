@@ -82,7 +82,7 @@ causa_mes_comu = df_punts.drop(columns=["provincia", 'any', "latitud","longitud"
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("Prov amb mes incendis", f"{prov_crem.provincia}/{prov_crem.superficie_afectada/1000:.1f}MHe")
 m2.metric("Any amb mes incendis", f"{any_cremat['any']}/{any_cremat.superficie_afectada/1000:.1f}MHe")
-m3.metric("Causa amb mes incendis", f"{causa_mes_comu.causa}"#/{causa_mes_comu.superficie_afectada/1000:.1f}MHe")
+m3.metric("Causa amb mes incendis", f"{causa_mes_comu.causa}")#/{causa_mes_comu.superficie_afectada/1000:.1f}MHe")
 m4.metric("Total Superf. Cremada", f"{total_he/1000:.1f}MHe")
 
 # Creem 3 pestanyes ficticies
