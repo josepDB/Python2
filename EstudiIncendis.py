@@ -6,9 +6,8 @@ import streamlit as st
 import plotly.express as px
 
 st.set_page_config(page_title="Incendis Provincias de España", layout="wide")
-t1, wi= st.columns(2)
-m1, m2, m3 = wi.columns(3)
-t1.title("Estudi d'Incendis a Espanya")
+
+st.title("Estudi d'Incendis a Espanya")
 
 # Secció de càrrega de dades
 mapa_colors = {"Intencionado":[255, 0, 0], 
@@ -74,16 +73,6 @@ provincies = df_est.provincia.unique()
 df_filtrat = df_punts   # DataFrame filtrat per la cartografía
 df_filt_est = df_est    # DataFrame filtrat per les estadístiques
 
-# Ensenyem widgets
-total_he = df_punts["superficie_afectada"].sum()
-prov_crem = df_punts.drop(columns=["any", "latitud","longitud",'causa']).groupby(['provincia']).sum().reset_index().max()
-any_cremat = df_punts.drop(columns=["provincia", 'causa', "latitud","longitud"]).groupby(['any']).sum().reset_index().max()
-causa_mes_comu = df_punts.drop(columns=["provincia", 'any', "latitud","longitud"]).groupby(['causa']).sum().reset_index().max()
-m1, m2, m3, m4 = st.columns(4)
-m1.metric("Prov amb mes incendis", f"{prov_crem.provincia}/{prov_crem.superficie_afectada/1000:.1f}MHe")
-m2.metric("Any amb mes incendis", f"{any_cremat['any']}/{any_cremat.superficie_afectada/1000:.1f}MHe")
-m3.metric("Causa amb mes incendis", f"{causa_mes_comu.causa}")#/{causa_mes_comu.superficie_afectada/1000:.1f}MHe")
-m4.metric("Total Superf. Cremada", f"{total_he/1000:.1f}MHe")
 
 # Creem 3 pestanyes ficticies
 pestanya_activa = st.segmented_control(
@@ -325,6 +314,18 @@ elif pestanya_activa == "Estadístiques":
 
 
 elif pestanya_activa == "Informació":
+    m1, m2, m3 = st.columns(3)
+  
+    # Ensenyem widgets
+    total_he = df_punts["superficie_afectada"].sum()
+    prov_crem = df_punts.drop(columns=["any", "latitud","longitud",'causa']).groupby(['provincia']).sum().reset_index().max()
+    any_cremat = df_punts.drop(columns=["provincia", 'causa', "latitud","longitud"]).groupby(['any']).sum().reset_index().max()
+    #causa_mes_comu = df_punts.drop(columns=["provincia", 'any', "latitud","longitud"]).groupby(['causa']).sum().reset_index().max()
+
+    m1.metric("Prov amb mes incendis", f"{prov_crem.provincia}/{prov_crem.superficie_afectada/1000:.1f}MHe")
+    m2.metric("Any amb mes incendis", f"{any_cremat['any']}/{any_cremat.superficie_afectada/1000:.1f}MHe")
+    #m3.metric("Causa amb mes incendis", f"{causa_mes_comu.causa}")#/{causa_mes_comu.superficie_afectada/1000:.1f}MHe")
+    m3.metric("Total Superf. Cremada", f"{total_he/1000:.1f}MHe")
 
     st.caption('Les dades fins 2015 inclòs son totals. A partir de 2016 sols es presenten dades dels GIF (Grans Incendis Forestals)')
     st.divider()
