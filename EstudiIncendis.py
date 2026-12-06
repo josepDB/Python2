@@ -6,7 +6,6 @@ import streamlit as st
 import plotly.express as px
 
 st.set_page_config(page_title="Incendis Provincias de España", layout="wide")
-
 st.title("Estudi d'Incendis a Espanya")
 
 # Secció de càrrega de dades
@@ -72,7 +71,6 @@ provincies = df_est.provincia.unique()
 # Inicialitzem variables
 df_filtrat = df_punts   # DataFrame filtrat per la cartografía
 df_filt_est = df_est    # DataFrame filtrat per les estadístiques
-
 
 # Creem 3 pestanyes ficticies
 pestanya_activa = st.segmented_control(
@@ -279,63 +277,78 @@ if pestanya_activa == "Cartografía":
         st.dataframe(df_filtrat.drop(columns=["color", "radi"]).sort_values(['any','provincia','causa']))
   
 elif pestanya_activa == "Estadístiques":
+    # Ensenyem widgets
+    m1, m2, m3, m4 = st.columns(4)
+    s = df_est.groupby("provincia")["superficie_afectada"].sum()
+    m1.metric("Prov. més Superf. cremada", value=s.idxmax(), delta = f"{round(s.max()/1000)} mHe", border=True)
+    s = df_est.groupby("any")["superficie_afectada"].sum()
+    m2.metric("Any més Superf. cremada", value=s.idxmax(), delta = f"{round(s.max()/1000)} mHe", border=True)
+    s = df_est.groupby("causa")["superficie_afectada"].sum()
+    m3.metric("Causa més Superf. cremada", value=s.idxmax(), delta = f"{round(s.max()/1000)} mHe", border=True)
+    m4.metric("Total Superf. Cremada", value=f"{round(df_est.superficie_afectada.sum()/1000)} mHe", delta = "entre 1968-2021", border=True)
+
+    df_fig1 = df_filt_est.groupby(['provincia', 'causa'], as_index=False)['superficie_afectada'].sum()
+    fig1 = px.bar(df_fig1, x="provincia", y="superficie_afectada", color="causa", title="Superficia Cremada per provincia i causa (He)",
+        color_discrete_sequence=px.colors.qualitative.Bold, # Altres opcions: Vivid, Set1, Dark24
+        template='plotly_white',
+        labels={
+                'provincia': 'Província',
+                'superficie_afectada': 'Superfície afectada',
+                'causa': 'Causa'}
+    )
+    st.plotly_chart(fig1, width='stretch')
+
      # Creem unes columnes 
     col1, col2 = st.columns(2)
 
     with col1:
-        df_fig1 = df_filt_est.groupby(['provincia', 'causa'], as_index=False)['superficie_afectada'].sum()
-        fig1 = px.bar(df_fig1, x="provincia", y="superficie_afectada", color="causa", title="Superficia Cremada per provincia i causa (He)",
-                      color_discrete_sequence=px.colors.qualitative.Bold, # Altres opcions: Vivid, Set1, Dark24
-                      template='plotly_white',
-                      labels={
-                              'provincia': 'Província',
-                              'superficie_afectada': 'Superfície afectada',
-                              'causa': 'Causa'}
-                    )
-        # 2. Aquí SÍ es posa (quan Streamlit dibuixa qualsevol dels 3 gràfics)
-        st.plotly_chart(fig1, width='stretch')
-        #fig1.show()
-
         df_fig2 = df_filt_est.groupby('any').sum().reset_index()
         fig2 = px.line(df_fig2, x="any", y="superficie_afectada", title='Superficie cremada al llarg dels anys (He)')
         st.plotly_chart(fig2, width='stretch')
-        #fig2.show()
+
+        df_fig2b = df_filt_est.groupby(['any','provincia'])['superficie_afectada'].sum().reset_index()
+        fig2b = px.line(df_fig2b, x="any", y="superficie_afectada", color="provincia", markers=True, title='Superficie provs. cremada al llarg dels anys (He)')
+        st.plotly_chart(fig2b, width='stretch')
 
     with col2:
         fig3 = px.pie(df_filt_est, values='superficie_afectada', names='causa', title='Superficie afectada segons causa (He)', color_discrete_sequence=px.colors.sequential.RdBu)
         st.plotly_chart(fig3, width='stretch')
-        #fig3.show()
 
         fig4 = px.pie(df_filt_est, values='superficie_afectada', names='provincia', title='Superficie afectada per provincia (He)', color_discrete_sequence=px.colors.sequential.RdBu)
         st.plotly_chart(fig4, width='stretch')
-        #fig4.show()
+
+    df_fig5 = df_filt_est[['provincia','causa','superficie_afectada']]
+    df_fig5 = df_fig5.groupby(['provincia','causa']).sum().reset_index()
+    fig5 = px.treemap(
+        df_fig5,
+        path=["provincia", "causa"],  # Niveles de la jerarquía
+        values="superficie_afectada",                     # Tamaño de cada bloque
+        color="causa",                      # Color según el valor (opcional)
+        #color_continuous_scale="Blues",
+        color_discrete_sequence=px.colors.sequential.RdBu,
+        title="Distribució d'incendios per provincia i causa",
+    )
+    st.plotly_chart(fig5, use_container_width=True)
 
     st.dataframe(df_filt_est.sort_values(['any','provincia','causa']))    
 
 
 elif pestanya_activa == "Informació":
-    m1, m2, m3 = st.columns(3)
-  
-    # Ensenyem widgets
-    total_he = df_punts["superficie_afectada"].sum()
-    prov_crem = df_punts.drop(columns=["any", "latitud","longitud",'causa']).groupby(['provincia']).sum().reset_index().max()
-    any_cremat = df_punts.drop(columns=["provincia", 'causa', "latitud","longitud"]).groupby(['any']).sum().reset_index().max()
-    #causa_mes_comu = df_punts.drop(columns=["provincia", 'any', "latitud","longitud"]).groupby(['causa']).sum().reset_index().max()
-
-    m1.metric("Prov amb mes incendis", f"{prov_crem.provincia}/{prov_crem.superficie_afectada/1000:.1f}MHe")
-    m2.metric("Any amb mes incendis", f"{any_cremat['any']}/{any_cremat.superficie_afectada/1000:.1f}MHe")
-    #m3.metric("Causa amb mes incendis", f"{causa_mes_comu.causa}")#/{causa_mes_comu.superficie_afectada/1000:.1f}MHe")
-    m3.metric("Total Superf. Cremada", f"{total_he/1000:.1f}MHe")
 
     st.caption('Les dades fins 2015 inclòs son totals. A partir de 2016 sols es presenten dades dels GIF (Grans Incendis Forestals)')
     st.divider()
-    st.caption('Fonts Dades Incendis: Ministerio para la Transición Ecológica y el Reto Demográfico')
-    st.caption('https://www.miteco.gob.es/es/biodiversidad/temas/incendios-forestales/estadisticas-datos.html')
-    st.caption('https://www.kaggle.com/datasets/patrilc/wildfirespain?resource=download')
+    st.caption('Fonts Dades Incendis:')
+    st.markdown('[Ministerio para la Transición Ecológica y el Reto Demográfico](https://www.miteco.gob.es/es/biodiversidad/temas/incendios-forestales/estadisticas-datos.html)')
+    st.markdown('[KAGGLE - Spain Wildfires](https://www.kaggle.com/datasets/patrilc/wildfirespain?resource=download)')
     st.divider()
-    st.caption('Fonts geografía : Huwise / Opendatasoft --- Instituto Geográfico Nacional')
-    st.caption('https://centrodedescargas.cnig.es/CentroDescargas/home')
-    st.caption('https://public.opendatasoft.com/explore/assets/georef-spain-provincia/export/')
+    st.caption('Fonts geografía:')
+    st.markdown('[Centro de descargas del Instituto Geográfico Nacional](https://centrodedescargas.cnig.es/CentroDescargas/home)')
+    st.markdown('[Huwise/OpendataSoft](https://public.opendatasoft.com/explore/assets/georef-spain-provincia/export/)')
     st.divider()
-    st.caption('Licencia: CC BY 4.0')
-    st.caption('https://creativecommons.org/licenses/by/4.0/')
+    st.link_button('Licencia: CC BY 4.0','https://creativecommons.org/licenses/by/4.0/')
+    st.divider()
+    st.caption("Altres fonts d'interés:")
+    st.markdown('[CIVIO](https://datos.civio.es/dataset/todos-los-incendios-forestales/)')
+    st.markdown('[Sistema Europeo de Información sobre Incendios Forestales (EFFIS)](https://climate-adapt.eea.europa.eu/es/metadata/portals/effis-european-forest-fire-data-center)')
+    st.markdown('[Sistema Mundial de Información sobre Incendios Forestales (GWIS)](https://gwis.jrc.ec.europa.eu/gwis-es)')
+    
